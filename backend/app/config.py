@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     app_name: str = "Scan Info Tech"
     app_env: str = "production"
     debug: bool = False
+    public_api_url: str = "http://localhost:3000/api"
 
     #  Database 
     database_url: str

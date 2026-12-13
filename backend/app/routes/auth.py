@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
+from app.config import get_settings
 from app.database import get_db
 from app.schemas.user import UserCreate, UserOut, UserLogin, Token
 from app.core.dependencies import get_current_user
@@ -28,8 +29,8 @@ class ResetPasswordRequest(BaseModel):
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
-async def register(payload: UserCreate, request: Request, db: Session = Depends(get_db)):
-    base_url = str(request.base_url).rstrip("/")
+async def register(payload: UserCreate, db: Session = Depends(get_db)):
+    base_url = get_settings().public_api_url.rstrip("/")
     return register_user(payload, db, base_url)
 
 
@@ -50,8 +51,8 @@ def verify(token: str = Query(...), db: Session = Depends(get_db)):
 
 
 @router.post("/resend-verification")
-async def resend(email: EmailStr, request: Request, db: Session = Depends(get_db)):
-    base_url = str(request.base_url).rstrip("/")
+async def resend(email: EmailStr, db: Session = Depends(get_db)):
+    base_url = get_settings().public_api_url.rstrip("/")
     return resend_verification(email, db, base_url)
 
 

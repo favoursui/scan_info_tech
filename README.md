@@ -173,6 +173,7 @@ DATABASE_URL=mysql+pymysql://scanuser:your_db_password@db:3306/scaninfotech
 
 # JWT
 JWT_SECRET_KEY=your-very-long-random-secret-key
+PUBLIC_API_URL=http://localhost:3000/api
 JWT_ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=60
 
@@ -365,11 +366,10 @@ cd frontend
 npm run tailwind
 ```
 
-To serve the frontend locally without Docker:
+For local development, use the Compose frontend to proxy /api/ to FastAPI. Set PUBLIC_API_URL to the public HTTPS address including /api for deployed verification links.
 
 ```bash
-cd frontend
-npx serve build
+docker compose up -d frontend
 # Open http://localhost:3000
 ```
 
