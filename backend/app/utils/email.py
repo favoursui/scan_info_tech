@@ -228,7 +228,7 @@ async def send_booking_email(
             return
 
         message_schema = MessageSchema(
-            subject=f"📅 New Service Booking | {service_name}",
+            subject=f"📅 New Quote Request | {service_name}",
             recipients=[admin_email],
             body=f"""
             <html>
@@ -237,13 +237,13 @@ async def send_booking_email(
                 <div style="background: #3b2a1a; padding: 20px;
                             border-radius: 8px 8px 0 0; text-align: center;">
                     <h1 style="color: #ffffff; margin: 0; font-size: 22px;">
-                        💼 New Service Booking
+                        💼 New Quote Request
                     </h1>
                 </div>
                 <div style="background: #f9f9f9; padding: 30px;
                             border-radius: 0 0 8px 8px; border: 1px solid #ddd;">
                     <p style="font-size: 16px; margin-top: 0;">
-                        A new booking request has been submitted.
+                        A customer requested a quote.
                     </p>
                     <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
                         <tr style="background: #f0e8dc;">
@@ -301,7 +301,7 @@ async def send_booking_email(
                     </table>
                     <hr style="border: none; border-top: 1px solid #ddd; margin: 24px 0;">
                     <p style="font-size: 13px; color: #888;">
-                        This booking was submitted via the Scan Info Tech website.
+                        This quote request was submitted via the Scan Info Tech website.
                     </p>
                 </div>
             </body>

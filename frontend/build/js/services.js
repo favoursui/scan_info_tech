@@ -1,170 +1,122 @@
-document.addEventListener("DOMContentLoaded", () => {
-  // Load services on services.html
-  if (document.getElementById("services-grid")) {
-    loadAllServices();
+const serviceDefaults = [
+  {
+    matches: /^(network cabling|structured cabling|ethernet cabling)$/i,
+    photo: "cabling",
+    description: "Get wired connections installed, labelled and tested for every desk in your office.",
+  },
+  {
+    matches: /^(business wi-fi|wi-fi installation|enterprise wireless network design and installation)$/i,
+    photo: "wireless",
+    description: "Eliminate dead zones with a site survey and access points installed where you need them.",
+  },
+  {
+    matches: /^fib(re|er) optic splicing$/i,
+    photo: "fibre",
+    description: "Connect new fibre lines or repair damaged links, with signal testing after every splice.",
+  },
+  {
+    matches: /^(it support|help desk)$/i,
+    photo: "support",
+    description: "Get help with computers, email and network issues, remotely or at your office.",
+  },
+];
+
+function serviceCard(service) {
+  const defaults = serviceDefaults.find((item) => item.matches.test(service.name));
+  const card = document.createElement("article");
+  card.className = "service-card";
+  card.innerHTML = `
+    <div class="service-photo ${defaults?.photo || "support"}"></div>
+    <div class="service-info">
+      <h3></h3>
+      <p></p>
+      <button type="button" data-book-service>Request a quote <span aria-hidden="true">→</span></button>
+    </div>`;
+  if (service.image_url) {
+    const image = new Image();
+    image.alt = "";
+    image.loading = "lazy";
+    image.onerror = () => image.remove();
+    image.src = service.image_url;
+    card.querySelector(".service-photo").append(image);
   }
+  card.querySelector("h3").textContent = service.name;
+  card.querySelector("p").textContent = service.description || defaults?.description ||
+    "Tell us about your project to get a tailored estimate and timeline.";
+  const button = card.querySelector("button");
+  button.setAttribute("aria-label", `Request a quote for ${service.name}`);
+  button.addEventListener("click", () => requestQuote(service.name));
+  return card;
+}
 
-  // Load services preview on index.html
-  if (document.getElementById("services-preview-grid")) {
-    loadServicesPreview();
-  }
-
-  // Booking form
-  document.getElementById("booking-form")
-    ?.addEventListener("submit", handleBooking);
-});
-
-// Load all services (services.html) 
-async function loadAllServices() {
-  const grid    = document.getElementById("services-grid");
-  const loading = document.getElementById("services-loading");
-  const empty   = document.getElementById("services-empty");
-
+async function loadServices() {
+  const preview = document.getElementById("services-preview-section");
+  const grid = document.querySelector(".service-grid");
   try {
-    const services = await api.get("/services");
-    if (loading) loading.classList.add("hidden");
-
+    const services = await api.get(preview ? "/services?limit=4" : "/services");
     if (!services.length) {
-      if (empty) empty.classList.remove("hidden");
+      if (preview) preview.hidden = true;
+      grid.textContent = "No services available yet.";
       return;
     }
-
-    renderServiceCards(grid, services);
-  } catch (err) {
-    if (loading) loading.classList.add("hidden");
-    grid.innerHTML = `<p class="col-span-4 text-center text-red-400 py-10">
-      Failed to load services.</p>`;
+    grid.replaceChildren(...services.map(serviceCard));
+  } catch {
+    grid.textContent = "Could not load services. ";
+    const retry = document.createElement("button");
+    retry.textContent = "Try again";
+    retry.className = "underline";
+    retry.onclick = loadServices;
+    grid.append(retry);
   }
 }
 
-// Load 8 services preview (index.html) 
-async function loadServicesPreview() {
-  const grid    = document.getElementById("services-preview-grid");
-  const loading = document.getElementById("services-preview-loading");
-  const section = document.getElementById("services-preview-section");
-
-  try {
-    const services = await api.get("/services");
-
-    if (!services.length) {
-      if (section) section.classList.add("hidden");
+function requestQuote(serviceName) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "quote-dialog";
+  dialog.setAttribute("aria-labelledby", "quote-heading");
+  dialog.innerHTML = `
+    <button class="quote-close" type="button" aria-label="Close">×</button>
+    <h2 id="quote-heading">Request a quote</h2>
+    <p class="quote-service"></p>
+    <form>
+      <label>Full name<input name="client_name" autocomplete="name" maxlength="255" required></label>
+      <label>Email address<input name="client_email" type="email" autocomplete="email" required></label>
+      <label>Phone number (optional)<input name="client_phone" type="tel" autocomplete="tel" maxlength="50"></label>
+      <label>Project details (optional)<textarea name="message" rows="3" maxlength="2000"></textarea></label>
+      <button type="submit">Send quote request</button>
+    </form>
+    <p role="status"></p>`;
+  dialog.querySelector(".quote-service").textContent = serviceName;
+  dialog.querySelector(".quote-close").onclick = () => dialog.close();
+  dialog.onclose = () => dialog.remove();
+  const form = dialog.querySelector("form");
+  const message = dialog.querySelector('[role="status"]');
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const submit = form.querySelector("button");
+    const payload = Object.fromEntries(new FormData(form));
+    payload.client_name = payload.client_name.trim();
+    if (!payload.client_name) {
+      message.textContent = "Enter your full name.";
       return;
     }
-
-    if (loading) loading.classList.add("hidden");
-
-    // Show max 8
-    const preview = services.slice(0, 8);
-    renderServiceCards(grid, preview);
-  } catch (err) {
-    if (loading) loading.classList.add("hidden");
-  }
-}
-
-// Service card (glassmorphism) 
-function renderServiceCards(grid, services) {
-  grid.innerHTML = services.map(serviceCard).join("");
-  grid.querySelectorAll("[data-book-service]").forEach((button, index) => {
-    button.addEventListener("click", () => openBookingModal(services[index].name));
-  });
-}
-
-function serviceCard(s) {
-  return `
-    <div class="relative overflow-hidden rounded-sm p-6 cursor-pointer group
-                transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
-      style="background: rgba(59,42,26,0.75); backdrop-filter: blur(16px);
-             border: 1px solid rgba(255,255,255,0.12);">
-
-      <!-- Glow blob -->
-      <div class="absolute -top-6 -right-6 w-24 h-24 bg-[#c17f24]/20
-                  rounded-full blur-2xl group-hover:bg-[#c17f24]/30
-                  transition-all duration-300"></div>
-     
-
-      <!-- Name -->
-      <h3 class="font-bold font-sans text-white text-base mb-4 relative z-10 leading-snug">
-        ${escapeHtml(s.name)}
-      </h3>
-
-      <!-- Book button -->
-      <button data-book-service
-        class="relative z-10 w-full bg-[#c17f24] hover:bg-[#a66d1a] text-white
-               text-xs font-bold py-2.5 transition-all duration-200
-               flex items-center justify-center gap-2">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-        </svg>
-        Book This Service
-      </button>
-    </div>
-  `;
-}
-
-// Booking Modal 
-function openBookingModal(serviceName) {
-  document.getElementById("modal-service-name").textContent   = serviceName;
-  document.getElementById("booking-service-name").value       = serviceName;
-  document.getElementById("booking-error").classList.add("hidden");
-  document.getElementById("booking-success").classList.add("hidden");
-  document.getElementById("booking-form").reset();
-  document.getElementById("booking-service-name").value       = serviceName;
-
-  const modal = document.getElementById("booking-modal");
-  modal.classList.remove("hidden");
-  modal.classList.add("flex");
-  document.body.style.overflow = "hidden";
-}
-
-function closeBookingModal() {
-  const modal = document.getElementById("booking-modal");
-  modal.classList.add("hidden");
-  modal.classList.remove("flex");
-  document.body.style.overflow = "";
-}
-
-// Close on backdrop click
-document.getElementById("booking-modal")?.addEventListener("click", (e) => {
-  if (e.target === document.getElementById("booking-modal")) {
-    closeBookingModal();
-  }
-});
-
-// Submit Booking 
-async function handleBooking(e) {
-  e.preventDefault();
-  const btn       = document.getElementById("booking-btn");
-  const errorEl   = document.getElementById("booking-error");
-  const successEl = document.getElementById("booking-success");
-
-  const payload = {
-    service_name:  document.getElementById("booking-service-name").value,
-    client_name:   document.getElementById("b-name").value.trim(),
-    client_email:  document.getElementById("b-email").value.trim(),
-    client_phone:  document.getElementById("b-phone").value.trim() || null,
-    message:       document.getElementById("b-message").value.trim() || null,
+    submit.disabled = true;
+    submit.textContent = "Sending…";
+    message.textContent = "";
+    try {
+      const result = await api.post("/services/book", { ...payload, service_name: serviceName });
+      form.remove();
+      message.textContent = result.detail;
+      dialog.querySelector(".quote-close").focus();
+    } catch (error) {
+      message.textContent = typeof error.detail === "string" ? error.detail :
+        "Please check your details and try again.";
+      submit.disabled = false;
+      submit.textContent = "Send quote request";
+    }
   };
-
-  btn.disabled    = true;
-  btn.textContent = "Submitting...";
-  errorEl.classList.add("hidden");
-  successEl.classList.add("hidden");
-
-  try {
-    const data = await api.post("/services/book", payload);
-    successEl.textContent = data.detail ||
-      "Booking submitted! We'll be in touch soon.";
-    successEl.classList.remove("hidden");
-    document.getElementById("booking-form").reset();
-
-    // Auto close after 3 seconds
-    setTimeout(() => closeBookingModal(), 3000);
-  } catch (err) {
-    errorEl.textContent = err.detail || "Failed to submit booking. Please try again.";
-    errorEl.classList.remove("hidden");
-  } finally {
-    btn.disabled    = false;
-    btn.textContent = "Submit Booking";
-  }
+  document.body.append(dialog);
+  dialog.showModal();
 }
+
+loadServices();

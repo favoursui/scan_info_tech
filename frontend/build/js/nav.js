@@ -15,16 +15,17 @@ function renderNav() {
 
           <!-- Logo & Brand -->
           <a href="index.html" class="flex items-center gap-3">
-            <img src="img/logo.png" alt="Logo"
+            <img src="img/scan-logo.webp" alt="Logo"
               class="w-10 h-10 rounded-full object-cover"
               onerror="this.style.display='none'">
             <span class="font-serif font-bold text-xl text-[#3b2a1a]">Scan Info Tech</span>
           </a>
 
           <!-- Desktop Nav Links -->
-          <div class="hidden md:flex items-center gap-8">
+          <div class="hidden md:flex items-center gap-4">
             <a href="index.html" class="nav-link">Home</a>
             <a href="more-products.html" class="nav-link">Shop</a>
+            <a href="services.html" class="nav-link services-link">Services</a>
             <a href="about.html" class="nav-link">About Us</a>
           </div>
 
@@ -109,6 +110,8 @@ function renderNav() {
             class="text-2xl font-serif font-bold text-[#3b2a1a] hover:text-[#c17f24]">Home</a>
           <a href="more-products.html" onclick="closeMobileMenu()"
             class="text-2xl font-serif font-bold text-[#3b2a1a] hover:text-[#c17f24]">Shop</a>
+          <a href="services.html" onclick="closeMobileMenu()"
+            class="text-2xl font-serif font-bold text-[#3b2a1a] hover:text-[#c17f24]">Services</a>
           <a href="about.html" onclick="closeMobileMenu()"
             class="text-2xl font-serif font-bold text-[#3b2a1a] hover:text-[#c17f24]">About Us</a>
           ${isLoggedIn ? `

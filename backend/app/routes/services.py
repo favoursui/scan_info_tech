@@ -110,4 +110,4 @@ def book_service(payload: BookingRequest, tasks: BackgroundTasks, db: Session = 
     db.add(Booking(**details))
     db.commit()
     tasks.add_task(send_booking_email, **details, admin_email=settings.mail_from)
-    return {"detail": "Booking submitted successfully. We'll be in touch soon!"}
+    return {"detail": "Quote request received. We'll be in touch soon!"}
