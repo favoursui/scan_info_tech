@@ -248,5 +248,5 @@ async def login_user(payload: UserLogin, db: Session) -> Token:
     user.locked_until = None
     db.commit()
 
-    token = create_access_token({"sub": user.id, "is_admin": user.is_admin})
+    token = create_access_token({"sub": user.id, "is_admin": user.is_admin, "username": user.username})
     return Token(access_token=token)

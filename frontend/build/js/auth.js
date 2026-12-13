@@ -98,17 +98,23 @@ async function handleLogin(e) {
   clearMessages(errorEl, successEl);
 
   try {
+    // Step 1 — get token
     const data = await api.post("/auth/login", { email, password });
     api.setToken(data.access_token);
 
-    // Fetch real profile using the token
+    // Step 2 — fetch real profile with the token
     const me = await api.get("/auth/me");
+
+    // Step 3 — save correct user data
     api.setUser({
       id: me.id,
       is_admin: me.is_admin,
       username: me.username,
       email: me.email,
     });
+
+    // Step 4 — verify it saved correctly
+    console.log("Saved user:", api.getUser());
 
     showSuccess(successEl, "Login successful! Redirecting...");
     setTimeout(() => {
@@ -120,6 +126,7 @@ async function handleLogin(e) {
     setLoading(btn, false);
   }
 }
+
 
 async function handleForgotPassword(e) {
   e.preventDefault();

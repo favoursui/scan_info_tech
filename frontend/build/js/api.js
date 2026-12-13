@@ -15,12 +15,12 @@ const api = {
   },
 
   getUser() {
-    const u = localStorage.getItem("user");
-    return u ? JSON.parse(u) : null;
+  const u = localStorage.getItem("user");
+  return u ? JSON.parse(u) : null;
   },
 
   setUser(user) {
-    localStorage.setItem("user", JSON.stringify(user));
+  localStorage.setItem("user", JSON.stringify(user));
   },
 
   isLoggedIn() {
