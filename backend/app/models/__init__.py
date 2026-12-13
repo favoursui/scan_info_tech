@@ -10,6 +10,7 @@ from app.models.cart import Cart
 from app.models.guest import Guest
 from app.models.order import Order
 from app.models.transaction import Transaction
+from app.models.service import Service
 
 __all__ = [
     "User",
