@@ -1,14 +1,14 @@
 """
 Public read + Admin CRUD for services + booking endpoint.
 """
-import asyncio
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, EmailStr
+from datetime import datetime
+from fastapi import APIRouter, BackgroundTasks, Query, Depends, HTTPException, status
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.core.dependencies import get_current_admin
 from app.models.user import User
-from app.models.service import Service
+from app.models.service import Booking, Service
 from app.schemas.service import ServiceCreate, ServiceUpdate, ServiceOut
 from app.utils.email import send_booking_email
 from app.config import get_settings
@@ -18,16 +18,31 @@ settings = get_settings()
 
 
 class BookingRequest(BaseModel):
-    service_name: str
-    client_name: str
+    service_name: str = Field(min_length=1, max_length=255)
+    client_name: str = Field(min_length=1, max_length=255)
     client_email: EmailStr
-    client_phone: str | None = None
-    message: str | None = None
+    client_phone: str | None = Field(None, max_length=50)
+    message: str | None = Field(None, max_length=2000)
 
 
 @router.get("", response_model=list[ServiceOut])
 def list_services(db: Session = Depends(get_db)):
     return db.query(Service).order_by(Service.created_at.desc()).all()
+
+
+class BookingOut(BookingRequest):
+    id: int
+    created_at: datetime
+
+
+@router.get("/bookings", response_model=list[BookingOut])
+def list_bookings(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_admin),
+):
+    return db.query(Booking).order_by(Booking.id.desc()).offset(skip).limit(limit).all()
 
 
 @router.get("/{service_id}", response_model=ServiceOut)
@@ -88,16 +103,9 @@ def delete_service(
 
 
 @router.post("/book")
-async def book_service(payload: BookingRequest):
-    """Public — submit a service booking. Sends email to admin."""
-    asyncio.ensure_future(
-        send_booking_email(
-            service_name=payload.service_name,
-            client_name=payload.client_name,
-            client_email=payload.client_email,
-            client_phone=payload.client_phone or "",
-            message=payload.message or "",
-            admin_email=settings.mail_from,
-        )
-    )
+def book_service(payload: BookingRequest, tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    details = payload.model_dump()
+    db.add(Booking(**details))
+    db.commit()
+    tasks.add_task(send_booking_email, **details, admin_email=settings.mail_from)
     return {"detail": "Booking submitted successfully. We'll be in touch soon!"}

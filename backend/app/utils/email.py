@@ -2,6 +2,7 @@
 Email notification helper using fastapi-mail.
 """
 import logging
+from html import escape
 
 logger = logging.getLogger(__name__)
 # from app.services.auth_service import OTP_EXPIRE_MINUTES
@@ -214,8 +215,8 @@ async def send_booking_email(
     service_name: str,
     client_name: str,
     client_email: str,
-    client_phone: str,
-    message: str,
+    client_phone: str | None,
+    message: str | None,
     admin_email: str,
 ) -> None:
     logger.info(">>> send_booking_email for service: %s", service_name)
@@ -252,7 +253,7 @@ async def send_booking_email(
                             </td>
                             <td style="padding: 12px 16px; font-size: 14px;
                                        color: #c17f24; font-weight: bold;">
-                                {service_name}
+                                {escape(service_name)}
                             </td>
                         </tr>
                         <tr>
@@ -262,7 +263,7 @@ async def send_booking_email(
                             </td>
                             <td style="padding: 12px 16px; font-size: 14px;
                                        color: #555; border-top: 1px solid #eee;">
-                                {client_name}
+                                {escape(client_name)}
                             </td>
                         </tr>
                         <tr style="background: #f9f9f9;">
@@ -272,8 +273,8 @@ async def send_booking_email(
                             </td>
                             <td style="padding: 12px 16px; font-size: 14px;
                                        color: #555; border-top: 1px solid #eee;">
-                                <a href="mailto:{client_email}" style="color: #c17f24;">
-                                    {client_email}
+                                <a href="mailto:{escape(client_email)}" style="color: #c17f24;">
+                                    {escape(client_email)}
                                 </a>
                             </td>
                         </tr>
@@ -284,7 +285,7 @@ async def send_booking_email(
                             </td>
                             <td style="padding: 12px 16px; font-size: 14px;
                                        color: #555; border-top: 1px solid #eee;">
-                                {client_phone or "Not provided"}
+                                {escape(client_phone or "Not provided")}
                             </td>
                         </tr>
                         <tr style="background: #f9f9f9;">
@@ -294,7 +295,7 @@ async def send_booking_email(
                             </td>
                             <td style="padding: 12px 16px; font-size: 14px;
                                        color: #555; border-top: 1px solid #eee;">
-                                {message or "No message provided"}
+                                {escape(message or "No message provided")}
                             </td>
                         </tr>
                     </table>

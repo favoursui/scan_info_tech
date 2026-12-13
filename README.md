@@ -295,6 +295,8 @@ Then login at http://localhost:3000/login.html and go to http://localhost:3000/a
 
 ### Admin — Read
 
+Admins can recover booking requests through `GET /services/bookings?skip=0&limit=50` even when SMTP delivery fails.
+
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
 | GET | `/admin/orders` | ✅ Admin | All orders |
