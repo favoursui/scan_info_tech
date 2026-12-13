@@ -53,10 +53,10 @@ def add_product(
 @router.put("/product/{product_id}", response_model=ProductOut)
 def edit_product(
     product_id: int,
-    name: str | None = Form(None),
+    name: str | None = Form(None, min_length=2, max_length=255),
     description: str | None = Form(None),
     price: str | None = Form(None),
-    stock_quantity: int | None = Form(None),
+    stock_quantity: int | None = Form(None, ge=0),
     image: UploadFile | None = File(None),
     db: Session = Depends(get_db),
     _: User = Depends(get_current_admin),
@@ -66,13 +66,13 @@ def edit_product(
     Uploading a new image replaces the previous Cloudinary asset.
     Only fields provided are updated (partial update).
     """
-    parsed_price = _parse_decimal(price, "price") if price is not None else None
-    payload = ProductUpdate(
-        name=name,
-        description=description,
-        price=parsed_price,
-        stock_quantity=stock_quantity,
-    )
+    fields = {
+        "name": name,
+        "description": description,
+        "price": _parse_decimal(price, "price"),
+        "stock_quantity": stock_quantity,
+    }
+    payload = ProductUpdate(**{key: value for key, value in fields.items() if value is not None})
     return update_product(product_id, payload, image, db)
 
 
