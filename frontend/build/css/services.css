@@ -5,7 +5,7 @@
   border-bottom: 2px solid #b77729;
   padding: 20px 0 17px;
 }
-.service-page, .service-section { background: #f6efe3; }
+.service-page, #services-preview-section { background: #f6efe3; }
 .service-section { padding: 46px 4% 50px; }
 .service-page main { padding-top: 112px; min-height: 75vh; }
 .service-content { max-width: 1280px; margin: auto; }
@@ -17,7 +17,7 @@
   gap: 12px;
   margin-bottom: 26px;
 }
-.service-heading :is(h1, h2) {
+.service-heading h1 {
   font: 700 clamp(30px, 4vw, 46px)/1.15 Georgia, serif;
   letter-spacing: -0.035em;
 }
