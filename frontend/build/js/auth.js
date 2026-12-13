@@ -13,6 +13,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const loginForm = document.getElementById("login-form");
   if (loginForm) loginForm.addEventListener("submit", handleLogin);
 
+  document.getElementById("resend-verification")?.addEventListener("click", resendVerification);
+
   // Forgot password
   const forgotForm = document.getElementById("forgot-form");
   if (forgotForm) forgotForm.addEventListener("submit", handleForgotPassword);
@@ -61,6 +63,25 @@ async function handleRegister(e) {
     showError(errorEl, err.detail || "Registration failed. Please try again.");
   } finally {
     setLoading(btn, false);
+  }
+}
+
+async function resendVerification(event) {
+  const email = document.getElementById("email");
+  if (!email.reportValidity()) return;
+  const button = event.currentTarget;
+  const error = document.getElementById("login-error");
+  const success = document.getElementById("login-success");
+  clearMessages(error, success);
+  button.disabled = true;
+  try {
+    const query = new URLSearchParams({ email: email.value.trim() });
+    const result = await api.post(`/auth/resend-verification?${query}`);
+    showSuccess(success, result.detail);
+  } catch {
+    showError(error, "Could not request a verification link. Please try again.");
+  } finally {
+    button.disabled = false;
   }
 }
 

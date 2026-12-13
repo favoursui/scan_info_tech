@@ -327,6 +327,8 @@ Then login at http://localhost:3000/login.html and go to http://localhost:3000/a
 
 ## Database Migrations
 
+When upgrading from before 0004, tell existing account holders to enter their email on the sign-in page and click **Resend verification email**. They must open the link before signing in.
+
 Migrations run automatically on startup. To run manually:
 
 ```bash

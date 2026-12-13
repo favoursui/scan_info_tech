@@ -90,10 +90,15 @@ def verify_email(token: str, db: Session) -> dict:
 
 
 def resend_verification(email: str, db: Session, base_url: str) -> dict:
-    user = db.query(User).filter(User.email == email).first()
+    user = db.query(User).filter(User.email == email).with_for_update().populate_existing().first()
 
     if not user or user.is_verified:
         return {"detail": "If that email is registered and unverified, a link has been sent."}
+
+    if user.verification_token_expires:
+        issued = user.verification_token_expires.replace(tzinfo=timezone.utc) - timedelta(hours=VERIFY_TOKEN_EXPIRE_HOURS)
+        if datetime.now(timezone.utc) - issued < timedelta(minutes=1):
+            return {"detail": "If that email is registered and unverified, a link has been sent."}
 
     token = secrets.token_urlsafe(32)
     expires = datetime.now(timezone.utc) + timedelta(hours=VERIFY_TOKEN_EXPIRE_HOURS)
@@ -213,7 +218,7 @@ async def login_user(payload: UserLogin, db: Session) -> Token:
     if not user.is_verified:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Please verify your email before logging in. Check your inbox.",
+            detail="Verify your email to sign in. Use Resend verification email if you need a link.",
         )
 
     if not verify_password(payload.password, user.password):
