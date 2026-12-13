@@ -11,7 +11,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Login
   const loginForm = document.getElementById("login-form");
-  if (loginForm) loginForm.addEventListener("submit", handleLogin);
+  if (loginForm) {
+    loginForm.addEventListener("submit", handleLogin);
+    if (window.location.hash === "#verified") {
+      history.replaceState(history.state, "", location.pathname + location.search);
+      const notice = document.getElementById("verification-success");
+      notice.classList.remove("hidden");
+      setTimeout(() => notice.classList.add("hidden"), 5000);
+    }
+  }
 
   document.getElementById("resend-verification")?.addEventListener("click", resendVerification);
 

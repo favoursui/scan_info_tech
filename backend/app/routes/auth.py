@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, Query, status
+from urllib.parse import urljoin
+
+from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 from app.config import get_settings
@@ -46,8 +49,16 @@ def get_me(current_user: User = Depends(get_current_user)):
 
 
 @router.get("/verify")
-def verify(token: str = Query(...), db: Session = Depends(get_db)):
-    return verify_email(token, db)
+def verify(request: Request, token: str = Query(...), db: Session = Depends(get_db)):
+    result = verify_email(token, db)
+    if "text/html" in request.headers.get("accept", ""):
+        login_url = urljoin(get_settings().public_api_url, "/login.html#verified")
+        return RedirectResponse(
+            login_url,
+            status_code=status.HTTP_303_SEE_OTHER,
+            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+        )
+    return result
 
 
 @router.post("/resend-verification")
