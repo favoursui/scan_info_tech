@@ -36,3 +36,11 @@
     @apply absolute -top-2 -right-2 bg-[#c17f24] text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center;
   }
 }
+
+#navbar a[aria-current] {
+  color: #935217;
+  font-weight: 700;
+  text-decoration: underline 2px #b77729;
+  text-underline-offset: 5px;
+  text-decoration-skip-ink: none;
+}

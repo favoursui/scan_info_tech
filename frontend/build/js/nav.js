@@ -25,7 +25,7 @@ function renderNav() {
           <div class="hidden md:flex items-center gap-4">
             <a href="index.html" class="nav-link">Home</a>
             <a href="more-products.html" class="nav-link">Shop</a>
-            <a href="services.html" class="nav-link services-link">Services</a>
+            <a href="services.html" class="nav-link">Services</a>
             <a href="about.html" class="nav-link">About Us</a>
           </div>
 
@@ -144,7 +144,16 @@ function renderNav() {
   `;
 
   const navContainer = document.getElementById("navbar");
-  if (navContainer) navContainer.innerHTML = navHTML;
+  if (!navContainer) return;
+  navContainer.innerHTML = navHTML;
+
+  const page = location.pathname.split("/").pop().replace(/\.html$/, "") || "index";
+  const section = page === "product" ? "more-products" : page;
+  navContainer.querySelectorAll(".nav-link, #mobile-menu a").forEach((link) => {
+    if (link.getAttribute("href") === section + ".html") {
+      link.setAttribute("aria-current", page === section ? "page" : "location");
+    }
+  });
 }
 
 function toggleMobileMenu() {

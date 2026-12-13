@@ -2508,3 +2508,11 @@ body{
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+#navbar a[aria-current] {
+  color: #935217;
+  font-weight: 700;
+  text-decoration: underline 2px #b77729;
+  text-underline-offset: 5px;
+  text-decoration-skip-ink: none;
+}

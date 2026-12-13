@@ -1,10 +1,4 @@
 #navbar nav { background: #fffcf6; }
-#navbar .services-link {
-  color: #935217;
-  font-weight: 700;
-  border-bottom: 2px solid #b77729;
-  padding: 20px 0 17px;
-}
 .service-page, #services-preview-section { background: #f6efe3; }
 .service-section { padding: 46px 4% 50px; }
 .service-page main { padding-top: 112px; min-height: 75vh; }
