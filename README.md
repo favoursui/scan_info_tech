@@ -437,3 +437,11 @@ server.quit()
 - Token bakes in user state at login time - always re-login after DB changes
 
 ---
+
+### Retry pending product image deletions
+
+After a Cloudinary outage, run the cleanup command in the app container.
+
+```bash
+docker compose exec app python -m app.cleanup_images
+```

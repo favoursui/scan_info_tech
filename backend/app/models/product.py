@@ -22,3 +22,9 @@ class Product(Base):
 
     carts: Mapped[list["Cart"]] = relationship(back_populates="product")  # noqa: F821
     orders: Mapped[list["Order"]] = relationship(back_populates="product")  # noqa: F821
+
+
+class PendingImageDeletion(Base):
+    __tablename__ = "pending_image_deletions"
+
+    public_id: Mapped[str] = mapped_column(String(255), primary_key=True)
