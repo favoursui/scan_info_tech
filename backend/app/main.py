@@ -1,7 +1,7 @@
 import logging
 import sys
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -55,8 +55,10 @@ def create_app() -> FastAPI:
     app.include_router(services_router)
 
     @app.get("/health", tags=["Health"])
-    def health_check():
+    def health_check(response: Response):
         db_ok = check_db_connection()
+        if not db_ok:
+            response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return {
             "status": "healthy" if db_ok else "degraded",
             "app": settings.app_name,
