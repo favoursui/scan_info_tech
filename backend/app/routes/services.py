@@ -4,6 +4,7 @@ Public read + Admin CRUD for services + booking endpoint.
 from datetime import datetime
 from fastapi import APIRouter, BackgroundTasks, Query, Depends, HTTPException, status
 from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.core.dependencies import get_current_admin
@@ -26,8 +27,8 @@ class BookingRequest(BaseModel):
 
 
 @router.get("", response_model=list[ServiceOut])
-def list_services(db: Session = Depends(get_db)):
-    return db.query(Service).order_by(Service.created_at.desc()).all()
+def list_services(db: Session = Depends(get_db), limit: int | None = Query(None, ge=1)):
+    return db.query(Service).order_by(Service.created_at.desc(), Service.id.desc()).limit(limit).all()
 
 
 class BookingOut(BookingRequest):
@@ -53,23 +54,25 @@ def get_service(service_id: int, db: Session = Depends(get_db)):
     return service
 
 
+def _save_service(service: Service, db: Session) -> Service:
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="A service with this name already exists") from exc
+    db.refresh(service)
+    return service
+
+
 @router.post("", response_model=ServiceOut, status_code=201)
 def create_service(
     payload: ServiceCreate,
     db: Session = Depends(get_db),
     _: User = Depends(get_current_admin),
 ):
-    existing = db.query(Service).filter(Service.name == payload.name).first()
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="A service with this name already exists",
-        )
-    service = Service(name=payload.name)
+    service = Service(**payload.model_dump())
     db.add(service)
-    db.commit()
-    db.refresh(service)
-    return service
+    return _save_service(service, db)
 
 
 @router.put("/{service_id}", response_model=ServiceOut)
@@ -82,10 +85,9 @@ def update_service(
     service = db.get(Service, service_id)
     if not service:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Service not found")
-    service.name = payload.name
-    db.commit()
-    db.refresh(service)
-    return service
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(service, field, value)
+    return _save_service(service, db)
 
 
 @router.delete("/{service_id}")
