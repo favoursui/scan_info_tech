@@ -1,7 +1,8 @@
 """
-Admin-only read endpoints and user management.
+app/routes/admin.py
 """
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -14,12 +15,39 @@ from app.schemas.user import UserOut
 from app.schemas.product import ProductOut
 from app.services.order_service import get_all_orders
 from app.services.product_service import get_products
-from pydantic import BaseModel
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
+VALID_STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"]
 
-#  Read endpoints 
+
+class UserLookup(BaseModel):
+    username: str | None = None
+    email: str | None = None
+
+
+class OrderStatusUpdate(BaseModel):
+    order_status: str
+
+
+def _find_user(lookup: UserLookup, db: Session) -> User:
+    if not lookup.username and not lookup.email:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Provide either username or email",
+        )
+    user = None
+    if lookup.username:
+        user = db.query(User).filter(User.username == lookup.username).first()
+    elif lookup.email:
+        user = db.query(User).filter(User.email == lookup.email).first()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+        )
+    return user
+
 
 @router.get("/summary")
 def admin_summary(db: Session = Depends(get_db), _: User = Depends(get_current_admin)):
@@ -46,6 +74,30 @@ def admin_list_orders(
     return get_all_orders(db, skip=skip, limit=limit)
 
 
+@router.patch("/orders/{order_id}/status", response_model=OrderOut)
+def update_order_status(
+    order_id: int,
+    payload: OrderStatusUpdate,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_admin),
+):
+    """Admin — update an order's status."""
+    if payload.order_status not in VALID_STATUSES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Invalid status. Must be one of: {', '.join(VALID_STATUSES)}",
+        )
+    order = db.get(Order, order_id)
+    if not order:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Order not found"
+        )
+    order.order_status = payload.order_status
+    db.commit()
+    db.refresh(order)
+    return order
+
+
 @router.get("/users", response_model=list[UserOut])
 def admin_list_users(
     skip: int = Query(0, ge=0),
@@ -66,39 +118,13 @@ def admin_list_products(
     return get_products(db, skip=skip, limit=limit)
 
 
-#  User management 
-
-class UserLookup(BaseModel):
-    username: str | None = None
-    email: str | None = None
-
-
-def _find_user(lookup: UserLookup, db: Session) -> User:
-    if not lookup.username and not lookup.email:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Provide either username or email",
-        )
-    user = None
-    if lookup.username:
-        user = db.query(User).filter(User.username == lookup.username).first()
-    elif lookup.email:
-        user = db.query(User).filter(User.email == lookup.email).first()
-
-    if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-    return user
-
-
 @router.patch("/users/make-admin", response_model=UserOut)
 def make_admin(
     lookup: UserLookup,
     db: Session = Depends(get_db),
     current_admin: User = Depends(get_current_admin),
 ):
-    """Promote a user to admin by username or email."""
     user = _find_user(lookup, db)
-
     if user.id == current_admin.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -109,7 +135,6 @@ def make_admin(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"{user.username} is already an admin",
         )
-
     user.is_admin = True
     db.commit()
     db.refresh(user)
@@ -122,9 +147,7 @@ def suspend_user(
     db: Session = Depends(get_db),
     current_admin: User = Depends(get_current_admin),
 ):
-    """Suspend a user account by username or email."""
     user = _find_user(lookup, db)
-
     if user.id == current_admin.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -140,7 +163,6 @@ def suspend_user(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"{user.username} is already suspended",
         )
-
     user.is_suspended = True
     db.commit()
     db.refresh(user)
@@ -153,15 +175,12 @@ def reactivate_user(
     db: Session = Depends(get_db),
     _: User = Depends(get_current_admin),
 ):
-    """Reactivate a suspended user account by username or email."""
     user = _find_user(lookup, db)
-
     if not user.is_suspended:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"{user.username} is not suspended",
         )
-
     user.is_suspended = False
     db.commit()
     db.refresh(user)

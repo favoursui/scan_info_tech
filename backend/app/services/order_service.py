@@ -1,6 +1,3 @@
-"""
-Checkout and order history logic.
-"""
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from app.models.cart import Cart
@@ -46,22 +43,20 @@ def place_product_order(product_id: int, quantity: int, user: User, db: Session)
         amount=total,
         quantity=quantity,
         unit_price=product.price,
-        order_status=OrderStatus.CONFIRMED.value,
+        order_status="pending",
     )
     db.add(order)
     db.flush()
 
-    # Deduct stock
     product.stock_quantity -= quantity
 
-    # Record transaction
     transaction = Transaction(order_id=order.id, payment_id=None)
     db.add(transaction)
 
     db.commit()
 
     return {
-        "message": "Checkout successful",
+        "message": "Order placed successfully! Awaiting confirmation.",
         "order_id": order.id,
         "product": product.name,
         "quantity": order.quantity,

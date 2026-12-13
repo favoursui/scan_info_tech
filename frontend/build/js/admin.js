@@ -415,7 +415,20 @@ async function loadAdminOrders() {
         <td class="py-3 px-5 font-bold text-[#3b2a1a]">
           ₦${Number(o.amount).toLocaleString("en-NG", { minimumFractionDigits: 2 })}
         </td>
-        <td class="py-3 px-5">${statusBadge(o.order_status)}</td>
+        <td class="py-3 px-5">
+          <select
+            onchange="updateOrderStatus(${o.id}, this.value, this)"
+            class="text-xs font-semibold px-3 py-1.5 rounded-lg border
+                   focus:outline-none focus:ring-2 focus:ring-[#c17f24]/30
+                   cursor-pointer transition-all ${statusSelectColor(o.order_status)}"
+          >
+            ${["pending","confirmed","shipped","delivered","cancelled"].map((s) => `
+              <option value="${s}" ${o.order_status === s ? "selected" : ""}>
+                ${s.charAt(0).toUpperCase() + s.slice(1)}
+              </option>
+            `).join("")}
+          </select>
+        </td>
         <td class="py-3 px-5 text-gray-400 text-xs">
           ${new Date(o.created_at).toLocaleDateString("en-NG", { dateStyle: "medium" })}
         </td>
@@ -425,6 +438,37 @@ async function loadAdminOrders() {
     tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-red-400">
       Failed to load orders.</td></tr>`;
   }
+}
+
+async function updateOrderStatus(orderId, newStatus, selectEl) {
+  const original = selectEl.dataset.original || selectEl.value;
+  selectEl.dataset.original = selectEl.value;
+
+  try {
+    await api.patch(`/admin/orders/${orderId}/status`, {
+      order_status: newStatus,
+    });
+    selectEl.className = selectEl.className.replace(
+      /border-\S+|bg-\S+|text-\S+/g, ""
+    );
+    selectEl.className += ` ${statusSelectColor(newStatus)}`;
+    selectEl.dataset.original = newStatus;
+    showToast(`Order #${orderId} updated to ${newStatus}`);
+  } catch (err) {
+    selectEl.value = original;
+    showToast(err.detail || "Failed to update order status.", "error");
+  }
+}
+
+function statusSelectColor(status) {
+  const map = {
+    pending:   "bg-yellow-50 text-yellow-700 border-yellow-200",
+    confirmed: "bg-blue-50 text-blue-700 border-blue-200",
+    shipped:   "bg-purple-50 text-purple-700 border-purple-200",
+    delivered: "bg-green-50 text-green-700 border-green-200",
+    cancelled: "bg-red-50 text-red-600 border-red-200",
+  };
+  return map[status] || "bg-gray-50 text-gray-600 border-gray-200";
 }
 
 // Services 
