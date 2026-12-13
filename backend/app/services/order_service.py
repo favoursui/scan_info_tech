@@ -4,20 +4,27 @@ Checkout and order history logic.
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from app.models.cart import Cart
+from app.models.product import Product
 from app.models.order import Order, OrderStatus
 from app.models.transaction import Transaction
 from app.models.user import User
 
 
 def checkout(cart_id: int, user: User, db: Session) -> dict:
-    cart = db.get(Cart, cart_id)
-    if not cart or cart.user_id != user.id:
+    cart = (
+        db.query(Cart)
+        .filter_by(id=cart_id, user_id=user.id)
+        .with_for_update()
+        .populate_existing()
+        .one_or_none()
+    )
+    if cart is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Cart item not found or does not belong to you",
         )
 
-    product = cart.product
+    product = db.get(Product, cart.product_id, with_for_update=True, populate_existing=True)
     if product.stock_quantity < cart.quantity:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
