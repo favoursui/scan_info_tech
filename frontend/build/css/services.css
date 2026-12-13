@@ -28,7 +28,6 @@
   border-bottom: 1px solid #b77c35;
 }
 .service-heading a:hover { color: #935217; }
-.service-heading span { margin-left: 6px; }
 .service-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
