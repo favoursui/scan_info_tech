@@ -1,10 +1,15 @@
 from datetime import datetime
 from decimal import Decimal
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class CheckoutRequest(BaseModel):
     cart_id: int
+
+
+class BuyNowRequest(BaseModel):
+    product_id: int
+    quantity: int = Field(ge=1)
 
 
 class OrderOut(BaseModel):

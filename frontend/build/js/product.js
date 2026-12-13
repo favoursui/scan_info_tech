@@ -140,14 +140,10 @@ async function handleBuyNow() {
   btn.textContent = "Processing...";
 
   try {
-    // Add to cart first
-    const cartItem = await api.post("/cart/add", {
+    await api.post("/orders/buy-now", {
       product_id: currentProduct.id,
       quantity: selectedQty,
     });
-
-    // Then checkout immediately
-    await api.post("/orders/checkout", { cart_id: cartItem.cart_id });
     showToast("Order placed successfully!");
     setTimeout(() => {
       window.location.href = "orders.html";

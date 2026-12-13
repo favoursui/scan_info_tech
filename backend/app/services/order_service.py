@@ -24,20 +24,27 @@ def checkout(cart_id: int, user: User, db: Session) -> dict:
             detail="Cart item not found or does not belong to you",
         )
 
-    product = db.get(Product, cart.product_id, with_for_update=True, populate_existing=True)
-    if product.stock_quantity < cart.quantity:
+    db.delete(cart)
+    return place_product_order(cart.product_id, cart.quantity, user, db)
+
+
+def place_product_order(product_id: int, quantity: int, user: User, db: Session) -> dict:
+    product = db.get(Product, product_id, with_for_update=True, populate_existing=True)
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    if product.stock_quantity < quantity:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Insufficient stock. Available: {product.stock_quantity}",
         )
 
-    total = product.price * cart.quantity
+    total = product.price * quantity
 
     order = Order(
         product_id=product.id,
         user_id=user.id,
         amount=total,
-        quantity=cart.quantity,
+        quantity=quantity,
         unit_price=product.price,
         order_status=OrderStatus.CONFIRMED.value,
     )
@@ -45,14 +52,12 @@ def checkout(cart_id: int, user: User, db: Session) -> dict:
     db.flush()
 
     # Deduct stock
-    product.stock_quantity -= cart.quantity
+    product.stock_quantity -= quantity
 
     # Record transaction
     transaction = Transaction(order_id=order.id, payment_id=None)
     db.add(transaction)
 
-    # Remove cart item
-    db.delete(cart)
     db.commit()
 
     return {
