@@ -22,23 +22,24 @@ def _ensure_product(product_id: int, quantity: int, db: Session) -> Product:
     return product
 
 
-def add_to_cart(payload: CartAdd, db: Session) -> Cart:
-    _ensure_product(payload.product_id, payload.quantity, db)
+def add_to_cart(payload: CartAdd, user_id: int, db: Session) -> Cart:
 
     # If an identical cart row already exists, increment instead
     existing = (
         db.query(Cart)
-        .filter(Cart.user_id == payload.user_id, Cart.product_id == payload.product_id)
+        .filter(Cart.user_id == user_id, Cart.product_id == payload.product_id)
         .first()
     )
+    quantity = payload.quantity + (existing.quantity if existing else 0)
+    _ensure_product(payload.product_id, quantity, db)
     if existing:
-        existing.quantity += payload.quantity
+        existing.quantity = quantity
         db.commit()
         db.refresh(existing)
         return existing
 
     cart = Cart(
-        user_id=payload.user_id,
+        user_id=user_id,
         product_id=payload.product_id,
         quantity=payload.quantity,
     )
@@ -48,9 +49,9 @@ def add_to_cart(payload: CartAdd, db: Session) -> Cart:
     return cart
 
 
-def update_cart_quantity(payload: CartUpdateQty, user_id: int | None, db: Session) -> dict:
+def update_cart_quantity(payload: CartUpdateQty, user_id: int, db: Session) -> dict:
     cart = db.get(Cart, payload.cart_id)
-    if not cart or (user_id and cart.user_id != user_id):
+    if not cart or cart.user_id != user_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cart item not found")
 
     if payload.quantity == 0:

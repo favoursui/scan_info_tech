@@ -6,7 +6,6 @@ from app.schemas.product import ProductOut
 class CartAdd(BaseModel):
     product_id: int
     quantity: int = Field(1, ge=1)
-    user_id: int | None = None
 
 
 class CartUpdateQty(BaseModel):
