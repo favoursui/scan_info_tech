@@ -37,7 +37,7 @@ def _get_mailer():
         logger.error("Mail configuration error: %s", exc)
         return None
 
-
+# account lockmail on 3 wrong password attempts, with 30 minute lockout
 async def send_account_locked_email(email: str, username: str, minutes: int = 30) -> None:
     logger.info(">>> send_account_locked_email called for %s", email)
     try:
@@ -88,7 +88,7 @@ async def send_account_locked_email(email: str, username: str, minutes: int = 30
     except Exception as exc:
         logger.error("<<< Failed to send lockout email to %s: %s", email, exc)
 
-
+# verification email with link to /auth/verify?token=... 1hr expiration otp in url
 async def send_verification_email(email: str, username: str, token: str, base_url: str) -> None:
     logger.info(">>> send_verification_email called for %s", email)
     try:
@@ -147,7 +147,7 @@ async def send_verification_email(email: str, username: str, token: str, base_ur
     except Exception as exc:
         logger.error("<<< Failed to send verification email to %s: %s", email, exc)
 
-
+# password reset OTP email with 5 minute expiration
 async def send_password_reset_otp(email: str, username: str, otp: str) -> None:
     logger.info(">>> send_password_reset_otp called for %s", email)
     try:
@@ -210,7 +210,7 @@ async def send_password_reset_otp(email: str, username: str, otp: str) -> None:
     except Exception as exc:
         logger.error("<<< Failed to send OTP email to %s: %s", email, exc)
 
-
+# booking email to admin with service name, client name/email/phone, message
 async def send_booking_email(
     service_name: str,
     client_name: str,
@@ -228,7 +228,7 @@ async def send_booking_email(
             return
 
         message_schema = MessageSchema(
-            subject=f"📅 New Service Booking — {service_name}",
+            subject=f"📅 New Service Booking | {service_name}",
             recipients=[admin_email],
             body=f"""
             <html>
