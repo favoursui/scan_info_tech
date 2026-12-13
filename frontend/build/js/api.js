@@ -53,6 +53,16 @@ const api = {
     return this.request(endpoint, { method: "GET" });
   },
 
+  async getAll(endpoint) {
+    const items = [];
+    const limit = 100;
+    while (true) {
+      const page = await this.get(`${endpoint}?skip=${items.length}&limit=${limit}`);
+      items.push(...page);
+      if (page.length < limit) return items;
+    }
+  },
+
   post(endpoint, body) {
     return this.request(endpoint, {
       method: "POST",

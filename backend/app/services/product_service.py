@@ -15,7 +15,7 @@ from app.utils.cloudinary import upload_image, replace_image, delete_image
 #  Public 
 
 def get_products(db: Session, skip: int = 0, limit: int = 20) -> list[Product]:
-    return db.query(Product).offset(skip).limit(limit).all()
+    return db.query(Product).order_by(Product.id).offset(skip).limit(limit).all()
 
 
 def get_product(product_id: int, db: Session) -> Product:

@@ -9,7 +9,7 @@ async function loadAllProducts() {
   const count = document.getElementById("product-count");
 
   try {
-    allProducts = await api.get("/products?skip=0&limit=500");
+    allProducts = await api.getAll("/products");
     if (loading) loading.classList.add("hidden");
 
     if (!allProducts.length) {
