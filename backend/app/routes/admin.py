@@ -2,10 +2,13 @@
 Admin-only read endpoints and user management.
 """
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.core.dependencies import get_current_admin
 from app.models.user import User
+from app.models.order import Order
+from app.models.product import Product
 from app.schemas.order import OrderOut
 from app.schemas.user import UserOut
 from app.schemas.product import ProductOut
@@ -17,6 +20,21 @@ router = APIRouter(prefix="/admin", tags=["Admin"])
 
 
 #  Read endpoints 
+
+@router.get("/summary")
+def admin_summary(db: Session = Depends(get_db), _: User = Depends(get_current_admin)):
+    revenue = (
+        db.query(func.sum(Order.amount))
+        .filter(Order.order_status.in_(["confirmed", "shipped", "delivered"]))
+        .scalar()
+    )
+    return {
+        "orders": db.query(Order).count(),
+        "users": db.query(User).count(),
+        "products": db.query(Product).count(),
+        "revenue": str(revenue or 0),
+    }
+
 
 @router.get("/orders", response_model=list[OrderOut])
 def admin_list_orders(
@@ -35,7 +53,7 @@ def admin_list_users(
     db: Session = Depends(get_db),
     _: User = Depends(get_current_admin),
 ):
-    return db.query(User).offset(skip).limit(limit).all()
+    return db.query(User).order_by(User.id).offset(skip).limit(limit).all()
 
 
 @router.get("/products", response_model=list[ProductOut])

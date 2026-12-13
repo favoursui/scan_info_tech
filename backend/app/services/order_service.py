@@ -75,7 +75,7 @@ def get_order_history(user: User, db: Session) -> list[Order]:
     return (
         db.query(Order)
         .filter(Order.user_id == user.id)
-        .order_by(Order.created_at.desc())
+        .order_by(Order.created_at.desc(), Order.id.desc())
         .all()
     )
 
@@ -83,7 +83,7 @@ def get_order_history(user: User, db: Session) -> list[Order]:
 def get_all_orders(db: Session, skip: int = 0, limit: int = 50) -> list[Order]:
     return (
         db.query(Order)
-        .order_by(Order.created_at.desc())
+        .order_by(Order.created_at.desc(), Order.id.desc())
         .offset(skip)
         .limit(limit)
         .all()

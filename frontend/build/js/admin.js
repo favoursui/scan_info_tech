@@ -80,22 +80,17 @@ function handleSignOut() {
 // Dashboard 
 async function loadDashboard() {
   try {
-    const [orders, users, products] = await Promise.all([
-      api.get("/admin/orders?limit=200"),
-      api.get("/admin/users?limit=200"),
-      api.get("/admin/products?limit=200"),
+    const [summary, recent] = await Promise.all([
+      api.get("/admin/summary"),
+      api.get("/admin/orders?limit=5"),
     ]);
-
-    document.getElementById("stat-orders").textContent   = orders.length;
-    document.getElementById("stat-users").textContent    = users.length;
-    document.getElementById("stat-products").textContent = products.length;
-
-    const revenue = orders.reduce((sum, o) => sum + Number(o.amount), 0);
+    document.getElementById("stat-orders").textContent = summary.orders;
+    document.getElementById("stat-users").textContent = summary.users;
+    document.getElementById("stat-products").textContent = summary.products;
     document.getElementById("stat-revenue").textContent =
-      `₦${revenue.toLocaleString("en-NG", { minimumFractionDigits: 2 })}`;
+      `₦${Number(summary.revenue).toLocaleString("en-NG", { minimumFractionDigits: 2 })}`;
 
-    const tbody  = document.getElementById("dashboard-orders");
-    const recent = orders.slice(0, 5);
+    const tbody = document.getElementById("dashboard-orders");
     if (!recent.length) {
       tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-gray-400">
         No orders yet.</td></tr>`;
@@ -124,7 +119,7 @@ async function loadAdminProducts() {
   const tbody   = document.getElementById("admin-products-list");
   const countEl = document.getElementById("products-count");
   try {
-    const products = await api.get("/admin/products?limit=200");
+    const products = await api.getAll("/admin/products");
     if (countEl) countEl.textContent = `${products.length} products`;
 
     if (!products.length) {
@@ -283,7 +278,7 @@ async function loadAdminUsers() {
   const tbody   = document.getElementById("admin-users-list");
   const countEl = document.getElementById("users-count");
   try {
-    const users = await api.get("/admin/users?limit=200");
+    const users = await api.getAll("/admin/users");
     if (countEl) countEl.textContent = `${users.length} users`;
 
     if (!users.length) {
@@ -399,7 +394,7 @@ async function loadAdminOrders() {
   const tbody   = document.getElementById("admin-orders-list");
   const countEl = document.getElementById("orders-count");
   try {
-    const orders = await api.get("/admin/orders?limit=200");
+    const orders = await api.getAll("/admin/orders");
     if (countEl) countEl.textContent = `${orders.length} orders`;
 
     if (!orders.length) {
