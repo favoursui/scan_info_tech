@@ -131,14 +131,14 @@ async function loadAdminProducts() {
     tbody.innerHTML = products.map((p) => `
       <tr class="border-b border-gray-50 hover:bg-gray-50/50">
         <td class="py-3 px-4">
-          <img src="${p.image_url || "img/placeholder.jpg"}"
+          <img src="${escapeHtml(p.image_url || "img/scan-logo.webp")}"
             class="w-12 h-14 object-cover rounded-lg border border-gray-100"
-            onerror="this.src='img/placeholder.jpg'">
+            onerror="this.onerror=null; this.src='img/scan-logo.webp'">
         </td>
         <td class="py-3 px-4">
-          <p class="font-semibold text-[#3b2a1a] leading-tight">${p.name}</p>
+          <p class="font-semibold text-[#3b2a1a] leading-tight">${escapeHtml(p.name)}</p>
           <p class="text-xs text-gray-400 mt-0.5 max-w-[160px] truncate">
-            ${p.description || "—"}
+            ${escapeHtml(p.description || "—")}
           </p>
         </td>
         <td class="py-3 px-4 font-bold text-[#3b2a1a]">
@@ -154,7 +154,7 @@ async function loadAdminProducts() {
         </td>
         <td class="py-3 px-4">
           <div class="flex items-center gap-2">
-            <button onclick="editProduct(${JSON.stringify(p).replace(/"/g, "&quot;")})"
+            <button data-edit-product
               class="text-[#c17f24] hover:text-white hover:bg-[#c17f24] text-xs font-semibold
                      border border-[#c17f24]/30 px-3 py-1.5 rounded-lg transition-all">
               Edit
@@ -168,6 +168,9 @@ async function loadAdminProducts() {
         </td>
       </tr>
     `).join("");
+    tbody.querySelectorAll("[data-edit-product]").forEach((button, index) => {
+      button.addEventListener("click", () => editProduct(products[index]));
+    });
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-red-400">
       Failed to load products.</td></tr>`;
@@ -302,7 +305,7 @@ async function loadAdminUsers() {
             </div>
           </div>
         </td>
-        <td class="py-3 px-5 text-gray-400 text-sm">${u.email}</td>
+        <td class="py-3 px-5 text-gray-400 text-sm">${escapeHtml(u.email)}</td>
         <td class="py-3 px-5">
           ${u.is_suspended
             ? `<span class="px-2 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-500">Suspended</span>`
@@ -460,19 +463,19 @@ async function loadServices() {
           </div>
           <div>
             <p id="service-name-${s.id}"
-              class="font-semibold text-[#3b2a1a] text-sm">${s.name}</p>
+              class="font-semibold text-[#3b2a1a] text-sm">${escapeHtml(s.name)}</p>
             <p class="text-xs text-gray-400">
               Added ${new Date(s.created_at).toLocaleDateString("en-NG", { dateStyle: "medium" })}
             </p>
           </div>
         </div>
         <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button onclick="startEditService(${s.id}, '${s.name.replace(/'/g, "\\'")}')"
+          <button data-edit-service
             class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#3b2a1a]/5
                    text-[#3b2a1a] hover:bg-[#3b2a1a]/10 transition-colors">
             Edit
           </button>
-          <button onclick="deleteService(${s.id}, '${s.name.replace(/'/g, "\\'")}')"
+          <button data-delete-service
             class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-50
                    text-red-500 hover:bg-red-100 transition-colors">
             Delete
@@ -480,6 +483,14 @@ async function loadServices() {
         </div>
       </div>
     `).join("");
+    list.querySelectorAll("[data-edit-service]").forEach((button, index) => {
+      const service = services[index];
+      button.addEventListener("click", () => startEditService(service.id, service.name));
+    });
+    list.querySelectorAll("[data-delete-service]").forEach((button, index) => {
+      const service = services[index];
+      button.addEventListener("click", () => deleteService(service.id, service.name));
+    });
   } catch (err) {
     if (loading) loading.classList.add("hidden");
     list.innerHTML = `<div class="text-center text-red-400 py-8 text-sm">
@@ -519,7 +530,7 @@ function startEditService(id, currentName) {
   if (!nameEl) return;
   nameEl.innerHTML = `
     <div class="flex items-center gap-2">
-      <input id="edit-svc-${id}" type="text" value="${currentName}"
+      <input id="edit-svc-${id}" type="text" value="${escapeHtml(currentName)}"
         class="border border-[#c17f24] rounded-lg px-3 py-1.5 text-sm
                focus:outline-none focus:ring-2 focus:ring-[#c17f24]/30 bg-white w-44" />
       <button onclick="saveEditService(${id})"

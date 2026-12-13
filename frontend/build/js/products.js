@@ -15,7 +15,7 @@ async function loadProducts() {
       return;
     }
 
-    grid.innerHTML = products.map((p) => productCard(p)).join("");
+    renderProductCards(grid, products);
   } catch (err) {
     if (loading) loading.classList.add("hidden");
     grid.innerHTML = `
@@ -25,6 +25,17 @@ async function loadProducts() {
   }
 }
 
+function renderProductCards(grid, products) {
+  grid.innerHTML = products.map(productCard).join("");
+  grid.querySelectorAll("[data-add-product]").forEach((button, index) => {
+    const product = products[index];
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      addToCart(product.id, product.name);
+    });
+  });
+}
+
 function productCard(p) {
   const outOfStock = p.stock_quantity === 0;
   return `
@@ -32,10 +43,10 @@ function productCard(p) {
       onclick="window.location.href='product.html?id=${p.id}'">
       <div class="relative overflow-hidden bg-gray-100" style="aspect-ratio: 3/4;">
         <img
-          src="${p.image_url || 'img/placeholder.jpg'}"
-          alt="${p.name}"
+          src="${escapeHtml(p.image_url || 'img/scan-logo.webp')}"
+          alt="${escapeHtml(p.name)}"
           class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          onerror="this.src='img/placeholder.jpg'"
+          onerror="this.onerror=null; this.src='img/scan-logo.webp'"
         >
         ${outOfStock ? `
           <div class="absolute inset-0 bg-black/30 flex items-center justify-center">
@@ -45,14 +56,14 @@ function productCard(p) {
       </div>
       <div class="p-4">
         <p class="text-[10px] font-bold tracking-[0.2em] text-gray-400 uppercase mb-1">Scan Info Tech</p>
-        <h3 class="font-bold text-[#3b2a1a] text-base leading-snug mb-1">${p.name}</h3>
-        <p class="text-gray-400 text-sm leading-relaxed mb-4 line-clamp-2">${p.description || ""}</p>
+        <h3 class="font-bold text-[#3b2a1a] text-base leading-snug mb-1">${escapeHtml(p.name)}</h3>
+        <p class="text-gray-400 text-sm leading-relaxed mb-4 line-clamp-2">${escapeHtml(p.description || "")}</p>
         <div class="flex items-center justify-between">
           <span class="font-bold text-[#3b2a1a] text-base">
             ₦${Number(p.price).toLocaleString("en-NG", { minimumFractionDigits: 2 })}
           </span>
           <button
-            onclick="event.stopPropagation(); addToCart(${p.id}, '${p.name.replace(/'/g, "\\'")}')"
+            data-add-product
             ${outOfStock ? "disabled" : ""}
             class="bg-[#3b2a1a] hover:bg-[#c17f24] text-white text-sm font-semibold px-5 py-2 rounded transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed">
             Add to Cart

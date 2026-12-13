@@ -111,3 +111,13 @@ const api = {
     return data;
   },
 };
+
+// Encode values for HTML text and quoted attributes in the shared templates.
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}

@@ -29,7 +29,7 @@ async function loadAllServices() {
       return;
     }
 
-    grid.innerHTML = services.map((s) => serviceCard(s)).join("");
+    renderServiceCards(grid, services);
   } catch (err) {
     if (loading) loading.classList.add("hidden");
     grid.innerHTML = `<p class="col-span-4 text-center text-red-400 py-10">
@@ -55,13 +55,20 @@ async function loadServicesPreview() {
 
     // Show max 8
     const preview = services.slice(0, 8);
-    grid.innerHTML = preview.map((s) => serviceCard(s)).join("");
+    renderServiceCards(grid, preview);
   } catch (err) {
     if (loading) loading.classList.add("hidden");
   }
 }
 
 // Service card (glassmorphism) 
+function renderServiceCards(grid, services) {
+  grid.innerHTML = services.map(serviceCard).join("");
+  grid.querySelectorAll("[data-book-service]").forEach((button, index) => {
+    button.addEventListener("click", () => openBookingModal(services[index].name));
+  });
+}
+
 function serviceCard(s) {
   return `
     <div class="relative overflow-hidden rounded-sm p-6 cursor-pointer group
@@ -77,11 +84,11 @@ function serviceCard(s) {
 
       <!-- Name -->
       <h3 class="font-bold font-sans text-white text-base mb-4 relative z-10 leading-snug">
-        ${s.name}
+        ${escapeHtml(s.name)}
       </h3>
 
       <!-- Book button -->
-      <button onclick="openBookingModal('${s.name.replace(/'/g, "\\'")}')"
+      <button data-book-service
         class="relative z-10 w-full bg-[#c17f24] hover:bg-[#a66d1a] text-white
                text-xs font-bold py-2.5 transition-all duration-200
                flex items-center justify-center gap-2">

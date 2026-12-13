@@ -37,14 +37,14 @@ function renderCartItems(items, container) {
       (item) => `
     <div id="cart-item-${item.id}" class="card flex gap-4 p-4 items-start">
       <img
-        src="${item.product?.image_url || "img/placeholder.jpg"}"
-        alt="${item.product?.name}"
+        src="${escapeHtml(item.product?.image_url || "img/scan-logo.webp")}"
+        alt="${escapeHtml(item.product?.name)}"
         class="w-24 h-28 object-cover rounded-lg"
-        onerror="this.src='img/placeholder.jpg'"
+        onerror="this.onerror=null; this.src='img/scan-logo.webp'"
       >
       <div class="flex-1">
         <p class="text-xs text-[#c17f24] font-semibold uppercase tracking-widest">Scan Info Tech</p>
-        <h3 class="font-bold text-[#3b2a1a] text-base">${item.product?.name}</h3>
+        <h3 class="font-bold text-[#3b2a1a] text-base">${escapeHtml(item.product?.name)}</h3>
         <p class="text-gray-400 text-sm">
           ₦${Number(item.product?.price).toLocaleString("en-NG", { minimumFractionDigits: 2 })}
         </p>
