@@ -43,7 +43,6 @@ async function handleRegister(e) {
   const username = document.getElementById("username").value.trim();
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
-  const shipping_address = document.getElementById("shipping_address")?.value.trim() || null;
   const terms = document.getElementById("terms")?.checked;
 
   if (!terms) {
@@ -55,7 +54,7 @@ async function handleRegister(e) {
   clearMessages(errorEl, successEl);
 
   try {
-    await api.post("/auth/register", { username, email, password, shipping_address });
+    await api.post("/auth/register", { username, email, password });
     showSuccess(successEl, "Account created! Please check your email to verify your account.");
     e.target.reset();
     updatePasswordStrength({ target: { value: "" } });
