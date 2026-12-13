@@ -37,7 +37,7 @@ function renderProduct(p) {
   // Image
   const img = document.getElementById("product-image");
   if (img) {
-    img.src = p.image_url || "img/placeholder.jpg";
+    img.src = p.image_url || "img/scan-logo.webp";
     img.alt = p.name;
   }
 
