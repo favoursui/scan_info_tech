@@ -13,6 +13,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("product-form")?.addEventListener("submit", handleProductSubmit);
   document.getElementById("add-service-form")?.addEventListener("submit", handleAddService);
 
+  document.getElementById("cancel-service-edit").addEventListener("click", () => setServiceForm());
+
   showSection("dashboard");
 });
 
@@ -489,13 +491,13 @@ async function loadServices() {
 
     if (!services.length) {
       list.innerHTML = `<div class="text-center text-gray-400 py-10 text-sm">
-        No services yet. Add one on the left.</div>`;
+        No services yet.</div>`;
       return;
     }
 
     list.innerHTML = services.map((s) => `
-      <div class="flex items-center justify-between px-6 py-4
-                  hover:bg-gray-50/50 transition-colors group border-b border-gray-50">
+      <div class="flex flex-wrap gap-3 items-center justify-between px-4 py-4 border-b border-gray-50"
+           style="overflow-wrap:anywhere">
         <div class="flex items-center gap-3">
           <div class="w-8 h-8 rounded-lg bg-[#c17f24]/10 flex items-center
                       justify-center flex-shrink-0">
@@ -513,7 +515,7 @@ async function loadServices() {
             </p>
           </div>
         </div>
-        <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div class="flex items-center gap-2">
           <button data-edit-service
             class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#3b2a1a]/5
                    text-[#3b2a1a] hover:bg-[#3b2a1a]/10 transition-colors">
@@ -529,7 +531,7 @@ async function loadServices() {
     `).join("");
     list.querySelectorAll("[data-edit-service]").forEach((button, index) => {
       const service = services[index];
-      button.addEventListener("click", () => startEditService(service.id, service.name));
+      button.addEventListener("click", () => setServiceForm(service));
     });
     list.querySelectorAll("[data-delete-service]").forEach((button, index) => {
       const service = services[index];
@@ -542,69 +544,50 @@ async function loadServices() {
   }
 }
 
-async function handleAddService(e) {
-  e.preventDefault();
-  const btn       = document.getElementById("add-service-btn");
-  const errorEl   = document.getElementById("service-error");
-  const successEl = document.getElementById("service-success");
-  const name      = document.getElementById("s-name").value.trim();
-
-  btn.disabled    = true;
-  btn.textContent = "Adding...";
-  errorEl.classList.add("hidden");
-  successEl.classList.add("hidden");
-
-  try {
-    await api.post("/services", { name });
-    successEl.textContent = `"${name}" added successfully!`;
-    successEl.classList.remove("hidden");
-    e.target.reset();
-    loadServices();
-  } catch (err) {
-    errorEl.textContent = err.detail || "Failed to add service.";
-    errorEl.classList.remove("hidden");
-  } finally {
-    btn.disabled    = false;
-    btn.textContent = "Add Service";
-  }
+function setServiceForm(service = null) {
+  const form = document.getElementById("add-service-form");
+  form.dataset.serviceId = service?.id ?? "";
+  document.getElementById("service-form-title").textContent = service ? "Edit Service" : "Add New Service";
+  document.getElementById("add-service-btn").textContent = service ? "Save changes" : "Add Service";
+  document.getElementById("cancel-service-edit").classList.toggle("hidden", !service);
+  document.getElementById("service-error").classList.add("hidden");
+  document.getElementById("service-success").classList.add("hidden");
+  document.getElementById("s-name").value = service?.name ?? "";
+  document.getElementById("s-description").value = service?.description ?? "";
+  document.getElementById("s-image").value = service?.image_url ?? "";
+  if (service) document.getElementById("s-name").focus();
 }
 
-function startEditService(id, currentName) {
-  const nameEl = document.getElementById(`service-name-${id}`);
-  if (!nameEl) return;
-  nameEl.innerHTML = `
-    <div class="flex items-center gap-2">
-      <input id="edit-svc-${id}" type="text" value="${escapeHtml(currentName)}"
-        class="border border-[#c17f24] rounded-lg px-3 py-1.5 text-sm
-               focus:outline-none focus:ring-2 focus:ring-[#c17f24]/30 bg-white w-44" />
-      <button onclick="saveEditService(${id})"
-        class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[#c17f24]
-               text-white hover:bg-[#a66d1a] transition-colors">
-        Save
-      </button>
-      <button onclick="loadServices()"
-        class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-gray-100
-               text-gray-500 hover:bg-gray-200 transition-colors">
-        Cancel
-      </button>
-    </div>
-  `;
-  document.getElementById(`edit-svc-${id}`)?.focus();
-}
-
-async function saveEditService(id) {
-  const input = document.getElementById(`edit-svc-${id}`);
-  const name  = input?.value.trim();
-  if (!name) return;
+async function handleAddService(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const id = form.dataset.serviceId;
+  const error = document.getElementById("service-error");
+  const success = document.getElementById("service-success");
+  const payload = {
+    name: document.getElementById("s-name").value.trim(),
+    description: document.getElementById("s-description").value.trim() || null,
+    image_url: document.getElementById("s-image").value.trim() || null,
+  };
+  const section = document.getElementById("section-services");
+  section.inert = true;
+  error.classList.add("hidden");
+  success.classList.add("hidden");
   try {
-    await api.request(`/services/${id}`, {
-      method: "PUT",
-      body: JSON.stringify({ name }),
+    await api.request(id ? `/services/${id}` : "/services", {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify(payload),
     });
-    showToast("Service updated");
-    loadServices();
+    setServiceForm();
+    success.textContent = `"${payload.name}" ${id ? "updated" : "added"} successfully.`;
+    success.classList.remove("hidden");
+    await loadServices();
   } catch (err) {
-    showToast(err.detail || "Failed to update service.", "error");
+    error.textContent = typeof err.detail === "string" ? err.detail :
+      "Check the service name and HTTPS photo URL and try again.";
+    error.classList.remove("hidden");
+  } finally {
+    section.inert = false;
   }
 }
 
@@ -612,6 +595,9 @@ async function deleteService(id, name) {
   if (!confirm(`Delete service "${name}"?`)) return;
   try {
     await api.delete(`/services/${id}`);
+    if (document.getElementById("add-service-form").dataset.serviceId === String(id)) {
+      setServiceForm();
+    }
     showToast(`"${name}" deleted`);
     loadServices();
   } catch (err) {

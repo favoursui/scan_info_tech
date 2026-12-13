@@ -357,8 +357,7 @@
 
           <!-- Add Service -->
           <div class="bg-white rounded-2xl shadow-sm border border-gray-50 p-6">
-            <h2 class="font-bold text-[#3b2a1a] text-base mb-1">Add New Service</h2>
-            <p class="text-xs text-gray-400 mb-5">Enter the service name to add it</p>
+            <h2 id="service-form-title" class="font-bold text-[#3b2a1a] text-base mb-5">Add New Service</h2>
 
             <div id="service-error"
               class="hidden bg-red-50 border border-red-100 text-red-600 text-sm
@@ -370,19 +369,33 @@
             <form id="add-service-form" class="space-y-4">
               <div>
                 <label class="block text-xs font-semibold text-gray-500 uppercase
-                              tracking-wider mb-1.5">Service Name</label>
-                <input id="s-name" type="text"
-                  placeholder="e.g. Web Design, Consultation..."
+                              tracking-wider mb-1.5" for="s-name">Service Name</label>
+                <input id="s-name" type="text" maxlength="255"
+                  placeholder="e.g. Network cabling"
                   class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm
                         focus:outline-none focus:ring-2 focus:ring-[#c17f24]/30
                         focus:border-[#c17f24] bg-gray-50/50 transition-all"
                   required minlength="2" />
+              </div>
+              <div>
+                <label for="s-description" class="block text-sm font-semibold mb-2">Description (optional)</label>
+                <textarea id="s-description" rows="4" maxlength="300"
+                  placeholder="What does the service include?"
+                  class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm"></textarea>
+              </div>
+              <div>
+                <label for="s-image" class="block text-sm font-semibold mb-2">Photo URL (optional)</label>
+                <input id="s-image" type="url" pattern="https://.+" maxlength="1024"
+                  placeholder="https://example.com/photo.jpg"
+                  class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm" />
+                <p class="text-xs text-gray-500 mt-2">Leave either field blank to use its default on the card.</p>
               </div>
               <button id="add-service-btn" type="submit"
                 class="w-full bg-[#3b2a1a] hover:bg-[#c17f24] text-white font-semibold
                       py-3 rounded-xl transition-all duration-200 text-sm">
                 Add Service
               </button>
+              <button id="cancel-service-edit" type="button" class="w-full text-sm hidden">Cancel edit</button>
             </form>
           </div>
 
