@@ -18,6 +18,7 @@ class User(Base):
     verification_token: Mapped[str | None] = mapped_column(String(255), nullable=True)
     verification_token_expires: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     password_reset_otp: Mapped[str | None] = mapped_column(String(6), nullable=True)
+    password_reset_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     password_reset_otp_expires: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

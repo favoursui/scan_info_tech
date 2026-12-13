@@ -1,6 +1,5 @@
 import asyncio
 import logging
-import random
 import secrets
 from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException, status
@@ -21,6 +20,8 @@ MAX_ATTEMPTS = 3
 LOCKOUT_MINUTES = 30
 VERIFY_TOKEN_EXPIRE_HOURS = 1
 OTP_EXPIRE_MINUTES = 5
+MAX_RESET_ATTEMPTS = 5
+RESET_COOLDOWN_SECONDS = 60
 
 
 def register_user(payload: UserCreate, db: Session, base_url: str) -> User:
@@ -109,14 +110,22 @@ def resend_verification(email: str, db: Session, base_url: str) -> dict:
 
 def forgot_password(email: str, db: Session) -> dict:
     """Generate a 6-digit OTP and send it to the user's email."""
-    user = db.query(User).filter(User.email == email).first()
+    user = db.query(User).filter(User.email == email).with_for_update().populate_existing().first()
 
     # Don't reveal whether email exists
     if not user or not user.is_verified:
         return {"detail": "If that email is registered, an OTP has been sent."}
 
-    otp = str(random.randint(100000, 999999))
-    expires = datetime.now(timezone.utc) + timedelta(minutes=OTP_EXPIRE_MINUTES)
+    now = datetime.now(timezone.utc)
+    lifetime = timedelta(minutes=OTP_EXPIRE_MINUTES)
+    if user.password_reset_otp_expires:
+        issued = user.password_reset_otp_expires.replace(tzinfo=timezone.utc) - lifetime
+        if now - issued < timedelta(seconds=RESET_COOLDOWN_SECONDS):
+            return {"detail": "If that email is registered, an OTP has been sent."}
+
+    otp = str(100000 + secrets.randbelow(900000))
+    expires = now + lifetime
+    user.password_reset_attempts = 0
 
     user.password_reset_otp = otp
     user.password_reset_otp_expires = expires
@@ -131,7 +140,7 @@ def forgot_password(email: str, db: Session) -> dict:
 
 def reset_password(email: str, otp: str, new_password: str, db: Session) -> dict:
     """Verify OTP and set new password."""
-    user = db.query(User).filter(User.email == email).first()
+    user = db.query(User).filter(User.email == email).with_for_update().populate_existing().first()
 
     if not user or not user.password_reset_otp:
         raise HTTPException(
@@ -149,6 +158,10 @@ def reset_password(email: str, otp: str, new_password: str, db: Session) -> dict
         )
 
     if user.password_reset_otp != otp:
+        user.password_reset_attempts += 1
+        if user.password_reset_attempts >= MAX_RESET_ATTEMPTS:
+            user.password_reset_otp = None
+        db.commit()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid OTP. Please check your email and try again.",
@@ -157,6 +170,7 @@ def reset_password(email: str, otp: str, new_password: str, db: Session) -> dict
     # All good — update password and clear OTP
     user.password = hash_password(new_password)
     user.password_reset_otp = None
+    user.password_reset_attempts = 0
     user.password_reset_otp_expires = None
     # Reset lockout in case they were locked
     user.failed_login_attempts = 0
